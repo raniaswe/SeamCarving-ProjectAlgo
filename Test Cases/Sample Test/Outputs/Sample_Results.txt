@@ -1,0 +1,52 @@
+Sample Test Cases - Expected Results
+------------------------------------
+Notes:
+- Image indexing is imageMatrix[y, x] where y is row (0 to Height-1) and x is column (0 to Width-1).
+- When resizing both width and height, remove all vertical seams first, then remove all horizontal seams.
+- If two neighbor pixels tie for the minimum cumulative energy, pick the smaller index first.
+
+Case: Sample1_6x5.bmp
+  Input Size                  : 6 x 5
+  Target Size                 : 5 x 4
+  Energy[0, 0]                : 48.8774
+  1st Vertical Seam Energy    : 155.0724 (start col = 3, end col = 3)
+  1st Horizontal Seam Energy  : 589.1084 (start row = 0, end row = 2)
+  Output Image File           : Sample1_6x5_Output_5x4.bmp
+
+  Full Trace for Sample1_6x5.bmp (Width = 6, Height = 5):
+  RGB Pixels (R,G,B):
+    Row 0: ( 40, 80,140)  ( 48, 91,145)  ( 56, 93,150)  ( 64, 95,155)  ( 61, 97,153)  ( 69,108,158)
+    Row 1: ( 52, 88,148)  (245, 70, 35)  (250,195, 40)  ( 65,103,156)  ( 73,105,161)  ( 81,107,166)
+    Row 2: ( 64, 96,156)  (235, 55, 30)  (252,210, 50)  ( 77,111,164)  ( 74,113,162)  ( 82,115,167)
+    Row 3: ( 65,104,157)  (240, 80, 45)  (248,185, 38)  ( 78,110,165)  ( 86,121,170)  ( 94,123,175)
+    Row 4: ( 77,112,165)  ( 74,114,163)  ( 82,116,168)  ( 90,118,173)  ( 98,120,178)  ( 95,131,176)
+  Energy Matrix E[y, x]:
+    Row 0:   48.88   219.29   226.32    34.48    36.63    42.08
+    Row 1:  215.67   334.38   332.02   233.62    29.63    34.61
+    Row 2:  215.14   244.54   214.86   232.24    23.58    30.51
+    Row 3:  201.42   318.28   305.29   219.23    37.50    37.48
+    Row 4:   48.88   216.88   241.34    29.88    41.15    42.58
+  Cumulative Vertical Table M[y, x]:
+    Row 0:   48.88   219.29   226.32    34.48    36.63    42.08
+    Row 1:  264.55   383.25   366.50   268.10    64.11    71.25
+    Row 2:  479.69   509.09   482.96   296.35    87.69    94.63
+    Row 3:  681.11   797.97   601.65   306.93   125.19   125.18
+    Row 4:  729.99   818.52   548.26   155.07   166.32   167.76
+  1st Vertical Seam Indices   : [3, 4, 4, 4, 3]
+  1st Horizontal Seam Indices : [0, 0, 0, 0, 1, 2]
+
+Case: Sample2_50x50.bmp
+  Input Size                  : 50 x 50
+  Target Size                 : 40 x 40
+  Energy[0, 0]                : 203.9510
+  1st Vertical Seam Energy    : 943.0549 (start col = 8, end col = 4)
+  1st Horizontal Seam Energy  : 254.0005 (start row = 47, end row = 44)
+  Output Image File           : Sample2_50x50_Output_40x40.bmp
+
+Case: Sample3_80x60.bmp
+  Input Size                  : 80 x 60
+  Target Size                 : 60 x 60
+  Energy[0, 0]                : 154.6027
+  1st Vertical Seam Energy    : 867.9415 (start col = 13, end col = 4)
+  1st Horizontal Seam Energy  : 340.2142 (start row = 57, end row = 54)
+  Output Image File           : Sample3_80x60_Output_60x60.bmp
