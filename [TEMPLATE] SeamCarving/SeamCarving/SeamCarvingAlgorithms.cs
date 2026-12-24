@@ -57,8 +57,50 @@ namespace SeamCarving
         // 2. Find minimum vertical seam using Dynamic Programming (returns column index per row, length = Height)
         public static int[] FindVerticalSeam_DP(double[,] energyMatrix)
         {
-            // Write your code here
-            throw new NotImplementedException();
+            int H = energyMatrix.GetLength(0);
+            int W = energyMatrix.GetLength(1);
+            double[,] M = new double[H, W];
+            int[,] parent = new int[H, W];
+
+            // First row
+            for (int x = 0; x < W; x++)
+                M[0, x] = energyMatrix[0, x];
+
+            // Remaining rows
+            for (int y = 1; y < H; y++)
+            {
+                for (int x = 0; x < W; x++)
+                {
+                    int best = (x > 0) ? x - 1 : x;
+
+                    // TODO 1: pick the smallest of the cells above
+                    if (M[y - 1, x] < M[y - 1, best])
+                        best = x;
+                    if (x + 1 < W && M[y - 1, x + 1] < M[y - 1, best])
+                        best = x + 1;
+
+                    // TODO 2: store cost and parent
+                    M[y, x] = energyMatrix[y, x] + M[y - 1, best];
+                    parent[y, x] = best;
+                }
+            }
+
+            int[] seam = new int[H];
+
+            // TODO 3: minimum of the last row
+            int minX = 0;
+            for (int x = 1; x < W; x++)
+            {
+                if (M[H - 1, x] < M[H - 1, minX])
+                    minX = x;
+            }
+            seam[H - 1] = minX;
+
+            // TODO 4: backtrack
+            for (int y = H - 2; y >= 0; y--)
+                seam[y] = parent[y + 1, seam[y + 1]];
+
+            return seam;
         }
 
         // 3. Find minimum vertical seam using DAG Shortest Path (returns column index per row, length = Height)
