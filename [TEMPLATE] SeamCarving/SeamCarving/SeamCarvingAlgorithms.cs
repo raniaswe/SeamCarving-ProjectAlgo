@@ -65,6 +65,56 @@ namespace SeamCarving
         public static int[] FindVerticalSeam_DAG(double[,] energyMatrix)
         {
             // Write your code here
+            // 3. Find minimum vertical seam using DAG Shortest Path
+public static int[] FindVerticalSeam_DAG(double[,] energyMatrix)
+{
+    int height = energyMatrix.GetLength(0);
+    int width = energyMatrix.GetLength(1);
+
+    double[,] distTo = new double[height, width]; // cheapest cost to reach each pixel
+    int[,] edgeTo = new int[height, width];       // parent column in the row above
+
+    // Row 0 costs its own energy; every other pixel starts at infinity
+    for (int y = 0; y < height; y++)
+        for (int x = 0; x < width; x++)
+            distTo[y, x] = (y == 0) ? energyMatrix[0, x] : double.PositiveInfinity;
+
+    // Row by row is already a topological order
+    for (int y = 0; y < height - 1; y++)
+    {
+        for (int x = 0; x < width; x++)
+        {
+            // Relax the edges to the (up to 3) pixels below
+            for (int nextX = x - 1; nextX <= x + 1; nextX++)
+            {
+                if (nextX < 0 || nextX >= width)
+                    continue; // seams do NOT wrap around
+
+                double newDist = distTo[y, x] + energyMatrix[y + 1, nextX];
+                if (newDist < distTo[y + 1, nextX])
+                {
+                    distTo[y + 1, nextX] = newDist;
+                    edgeTo[y + 1, nextX] = x;
+                }
+            }
+        }
+    }
+
+    // Find the cheapest end point in the last row
+    int minX = 0;
+    for (int x = 1; x < width; x++)
+        if (distTo[height - 1, x] < distTo[height - 1, minX])
+            minX = x;
+
+    // Backtrack from bottom to top
+    int[] seam = new int[height];
+    seam[height - 1] = minX;
+    for (int y = height - 1; y > 0; y--)
+        seam[y - 1] = edgeTo[y, seam[y]];
+
+    return seam;
+}
+            // up :)
             throw new NotImplementedException();
         }
 
