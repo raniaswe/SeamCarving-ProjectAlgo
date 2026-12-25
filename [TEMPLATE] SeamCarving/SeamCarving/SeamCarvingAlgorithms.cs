@@ -164,20 +164,78 @@ namespace SeamCarving
         // 5. Remove vertical seam and return new image of size [Height, Width - 1]
         public static RGBPixel[,] RemoveVerticalSeam(RGBPixel[,] imageMatrix, int[] seam)
         {
-            // Write your code here
-            throw new NotImplementedException();
-        }
+            if (imageMatrix == null)
+                throw new ArgumentNullException(nameof(imageMatrix));
 
+            int height = ImageOperations.GetHeight(imageMatrix);
+            int width = ImageOperations.GetWidth(imageMatrix);
+
+            if (seam == null || seam.Length != height)
+                throw new ArgumentException("Vertical seam length must match image height.");
+
+            if (width <= 1)
+                throw new InvalidOperationException("Cannot remove a vertical seam when width <= 1.");
+
+            RGBPixel[,] result = new RGBPixel[height, width - 1];
+
+            for (int y = 0; y < height; y++)
+            {
+                int seamX = seam[y];
+                if (seamX < 0 || seamX >= width)
+                    throw new ArgumentOutOfRangeException(nameof(seam), $"Invalid column index {seamX} at row {y}.");
+
+                int destX = 0;
+                for (int x = 0; x < width; x++)
+                {
+                    if (x == seamX)
+                        continue;
+
+                    result[y, destX] = imageMatrix[y, x];
+                    destX++;
+                }
+            }
+
+            return result;
+        }
         // 6. Remove horizontal seam and return new image of size [Height - 1, Width]
         public static RGBPixel[,] RemoveHorizontalSeam(RGBPixel[,] imageMatrix, int[] seam)
         {
-            // Write your code here
-            throw new NotImplementedException();
+            if (imageMatrix == null)
+                throw new ArgumentNullException(nameof(imageMatrix));
+
+            int height = ImageOperations.GetHeight(imageMatrix);
+            int width = ImageOperations.GetWidth(imageMatrix);
+
+            if (seam == null || seam.Length != width)
+                throw new ArgumentException("Horizontal seam length must match image width.");
+
+            if (height <= 1)
+                throw new InvalidOperationException("Cannot remove a horizontal seam when height <= 1.");
+
+            RGBPixel[,] result = new RGBPixel[height - 1, width];
+
+            for (int x = 0; x < width; x++)
+            {
+                int seamY = seam[x];
+                if (seamY < 0 || seamY >= height)
+                    throw new ArgumentOutOfRangeException(nameof(seam), $"Invalid row index {seamY} at column {x}.");
+
+                int destY = 0;
+                for (int y = 0; y < height; y++)
+                {
+                    if (y == seamY)
+                        continue;
+
+                    result[destY, x] = imageMatrix[y, x];
+                    destY++;
+                }
+            }
+
+            return result;
         }
 
-
-         // ===== BONUS SHARED CODE =====
-public const double Protect = 1e6;   // mask value: keep this pixel
+        // ===== BONUS SHARED CODE =====
+        public const double Protect = 1e6;   // mask value: keep this pixel
 public const double Erase = -1e6;    // mask value: remove this pixel
 
 public class CarveState
