@@ -62,60 +62,54 @@ namespace SeamCarving
         }
 
         // 3. Find minimum vertical seam using DAG Shortest Path (returns column index per row, length = Height)
+                // 3. Find minimum vertical seam using DAG Shortest Path (returns column index per row, length = Height)
         public static int[] FindVerticalSeam_DAG(double[,] energyMatrix)
         {
-            // Write your code here
-            // 3. Find minimum vertical seam using DAG Shortest Path
-public static int[] FindVerticalSeam_DAG(double[,] energyMatrix)
-{
-    int height = energyMatrix.GetLength(0);
-    int width = energyMatrix.GetLength(1);
+            int height = energyMatrix.GetLength(0);
+            int width = energyMatrix.GetLength(1);
 
-    double[,] distTo = new double[height, width]; // cheapest cost to reach each pixel
-    int[,] edgeTo = new int[height, width];       // parent column in the row above
+            double[,] distTo = new double[height, width]; // cheapest cost to reach each pixel
+            int[,] edgeTo = new int[height, width];       // parent column in the row above
 
-    // Row 0 costs its own energy; every other pixel starts at infinity
-    for (int y = 0; y < height; y++)
-        for (int x = 0; x < width; x++)
-            distTo[y, x] = (y == 0) ? energyMatrix[0, x] : double.PositiveInfinity;
+            // Row 0 costs its own energy; every other pixel starts at infinity
+            for (int y = 0; y < height; y++)
+                for (int x = 0; x < width; x++)
+                    distTo[y, x] = (y == 0) ? energyMatrix[0, x] : double.PositiveInfinity;
 
-    // Row by row is already a topological order
-    for (int y = 0; y < height - 1; y++)
-    {
-        for (int x = 0; x < width; x++)
-        {
-            // Relax the edges to the (up to 3) pixels below
-            for (int nextX = x - 1; nextX <= x + 1; nextX++)
+            // Row by row is already a topological order
+            for (int y = 0; y < height - 1; y++)
             {
-                if (nextX < 0 || nextX >= width)
-                    continue; // seams do NOT wrap around
-
-                double newDist = distTo[y, x] + energyMatrix[y + 1, nextX];
-                if (newDist < distTo[y + 1, nextX])
+                for (int x = 0; x < width; x++)
                 {
-                    distTo[y + 1, nextX] = newDist;
-                    edgeTo[y + 1, nextX] = x;
+                    // Relax the edges to the (up to 3) pixels below
+                    for (int nextX = x - 1; nextX <= x + 1; nextX++)
+                    {
+                        if (nextX < 0 || nextX >= width)
+                            continue; // seams do NOT wrap around
+
+                        double newDist = distTo[y, x] + energyMatrix[y + 1, nextX];
+                        if (newDist < distTo[y + 1, nextX])
+                        {
+                            distTo[y + 1, nextX] = newDist;
+                            edgeTo[y + 1, nextX] = x;
+                        }
+                    }
                 }
             }
-        }
-    }
 
-    // Find the cheapest end point in the last row
-    int minX = 0;
-    for (int x = 1; x < width; x++)
-        if (distTo[height - 1, x] < distTo[height - 1, minX])
-            minX = x;
+            // Find the cheapest end point in the last row
+            int minX = 0;
+            for (int x = 1; x < width; x++)
+                if (distTo[height - 1, x] < distTo[height - 1, minX])
+                    minX = x;
 
-    // Backtrack from bottom to top
-    int[] seam = new int[height];
-    seam[height - 1] = minX;
-    for (int y = height - 1; y > 0; y--)
-        seam[y - 1] = edgeTo[y, seam[y]];
+            // Backtrack from bottom to top
+            int[] seam = new int[height];
+            seam[height - 1] = minX;
+            for (int y = height - 1; y > 0; y--)
+                seam[y - 1] = edgeTo[y, seam[y]];
 
-    return seam;
-}
-            // up :)
-            throw new NotImplementedException();
+            return seam;
         }
 
         // 4. Find minimum horizontal seam using Dynamic Programming (returns row index per column, length = Width)
@@ -138,5 +132,162 @@ public static int[] FindVerticalSeam_DAG(double[,] energyMatrix)
             // Write your code here
             throw new NotImplementedException();
         }
-    }
+
+
+         // ===== BONUS SHARED CODE =====
+public const double Protect = 1e6;   // mask value: keep this pixel
+public const double Erase = -1e6;    // mask value: remove this pixel
+
+public class CarveState
+{
+    public RGBPixel[,] Image;
+    public double[,] Bias;   // the mask, same size as Image (0 = unmarked)
 }
+
+private static T[,] Transpose<T>(T[,] a)
+{
+    T[,] t = new T[a.GetLength(1), a.GetLength(0)];
+    for (int y = 0; y < a.GetLength(0); y++)
+        for (int x = 0; x < a.GetLength(1); x++)
+            t[x, y] = a[y, x];
+    return t;
+}
+
+private static T[,] RemoveColumn<T>(T[,] a, int[] seam)
+{
+    int h = a.GetLength(0), w = a.GetLength(1);
+    T[,] r = new T[h, w - 1];
+    for (int y = 0; y < h; y++)
+        for (int x = 0; x < w - 1; x++)
+            r[y, x] = a[y, x < seam[y] ? x : x + 1];
+    return r;
+}
+
+// ===== BONUS 1: FORWARD ENERGY =====
+private static double ColorDiff(RGBPixel a, RGBPixel b)
+{
+    int r = a.red - b.red, g = a.green - b.green, bl = a.blue - b.blue;
+    return Math.Sqrt(r * r + g * g + bl * bl);
+}
+
+public static int[] FindForwardSeam(RGBPixel[,] img, double[,] bias, out double cost)
+{
+    int h = img.GetLength(0), w = img.GetLength(1);
+    double[,] m = new double[h, w];
+    int[,] parent = new int[h, w];
+
+    for (int y = 0; y < h; y++)
+        for (int x = 0; x < w; x++)
+        {
+            RGBPixel left = img[y, Math.Max(x - 1, 0)];
+            RGBPixel right = img[y, Math.Min(x + 1, w - 1)];
+            double cU = ColorDiff(right, left); // new edge: left meets right
+            if (y == 0) { m[y, x] = bias[y, x] + cU; continue; }
+
+            RGBPixel up = img[y - 1, x];
+            double best = double.PositiveInfinity;
+            for (int p = Math.Max(x - 1, 0); p <= Math.Min(x + 1, w - 1); p++)
+            {
+                double c = m[y - 1, p] + cU;
+                if (p < x) c += ColorDiff(up, left);
+                if (p > x) c += ColorDiff(up, right);
+                if (c < best) { best = c; parent[y, x] = p; }
+            }
+            m[y, x] = bias[y, x] + best;
+        }
+
+    int[] seam = new int[h];
+    for (int x = 1; x < w; x++)
+        if (m[h - 1, x] < m[h - 1, seam[h - 1]]) seam[h - 1] = x;
+    cost = m[h - 1, seam[h - 1]];
+    for (int y = h - 1; y > 0; y--)
+        seam[y - 1] = parent[y, seam[y]];
+    return seam;
+}
+
+// Removes one seam, using either energy type and the mask
+public static CarveState CarveOne(CarveState s, bool vertical, bool forward, out double cost)
+{
+    RGBPixel[,] img = vertical ? s.Image : Transpose(s.Image);
+    double[,] bias = vertical ? s.Bias : Transpose(s.Bias);
+    int[] seam;
+
+    if (forward)
+        seam = FindForwardSeam(img, bias, out cost);
+    else
+    {
+        double[,] e = CalculateEnergy(img);
+        for (int y = 0; y < e.GetLength(0); y++)
+            for (int x = 0; x < e.GetLength(1); x++)
+                e[y, x] += bias[y, x];
+        seam = FindVerticalSeam_DAG(e);
+        cost = 0;
+        for (int y = 0; y < seam.Length; y++) cost += e[y, seam[y]];
+    }
+
+    img = RemoveColumn(img, seam);
+    bias = RemoveColumn(bias, seam);
+    return new CarveState
+    {
+        Image = vertical ? img : Transpose(img),
+        Bias = vertical ? bias : Transpose(bias)
+    };
+}
+
+// ===== BONUS 2: OPTIMAL SEAM ORDER (transport map) =====
+public static CarveState OptimalResize(CarveState start, int targetW, int targetH, bool forward)
+{
+    int kw = start.Image.GetLength(1) - targetW;
+    int kh = start.Image.GetLength(0) - targetH;
+    double[,] t = new double[kh + 1, kw + 1];
+    CarveState[] row = new CarveState[kw + 1]; // only one row of images is kept
+
+    for (int r = 0; r <= kh; r++)
+        for (int c = 0; c <= kw; c++)
+        {
+            if (r == 0 && c == 0) { row[0] = start; continue; }
+            CarveState best = null;
+            t[r, c] = double.PositiveInfinity;
+            double cost;
+
+            if (r > 0) // from above: remove a horizontal seam
+            {
+                best = CarveOne(row[c], false, forward, out cost);
+                t[r, c] = t[r - 1, c] + cost;
+            }
+            if (c > 0) // from the left: remove a vertical seam
+            {
+                CarveState v = CarveOne(row[c - 1], true, forward, out cost);
+                if (t[r, c - 1] + cost <= t[r, c])
+                {
+                    best = v;
+                    t[r, c] = t[r, c - 1] + cost;
+                }
+            }
+            row[c] = best;
+        }
+    return row[kw];
+}
+
+// ===== BONUS 3: OBJECT REMOVAL =====
+// Protection works automatically through CarveOne and the mask
+public static CarveState RemoveObject(CarveState s, bool forward)
+{
+    double cost;
+    while (s.Image.GetLength(1) > 1 && HasErase(s.Bias))
+        s = CarveOne(s, true, forward, out cost);
+    return s;
+}
+
+private static bool HasErase(double[,] bias)
+{
+    foreach (double v in bias)
+        if (v < 0) return true;
+    return false;
+}
+
+
+    }
+    }
+
+   
