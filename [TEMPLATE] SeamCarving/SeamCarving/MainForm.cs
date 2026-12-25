@@ -175,27 +175,63 @@ namespace SeamCarving
             }
         }
 
-        private void btnZGraph_Click(object sender, EventArgs e)
-        {
+       
+     
             // Sample demonstration of ZedGraph usage
             // Students can modify this to benchmark their own algorithms across varying seam counts or image dimensions
-            int N = 20;
-            double[] x_seams = new double[N];
-            double[] y_dp = new double[N];
-            double[] y_dag = new double[N];
-
-            for (int i = 0; i < N; i++)
+         private void btnZGraph_Click(object sender, EventArgs e)
+        {
+            if (originalImage == null || ImageOperations.GetWidth(originalImage) <= 30)
             {
-                x_seams[i] = i + 1;
-                y_dp[i] = (i + 1) * 2.5;         // Sample baseline
-                y_dag[i] = (i + 1) * 3.2;        // Sample baseline
+                MessageBox.Show("Load an image wider than 30 pixels first.");
+                return;
             }
 
-            ZGraphForm zf = new ZGraphForm("Seam Carving Execution Time: DP vs DAG", "Seam Number (Iterations)", "Execution Time (ms)");
-            zf.add_curve("Dynamic Programming O(W*H)", x_seams, y_dp, Color.Blue);
-            zf.add_curve("DAG Shortest Path O(V+E)", x_seams, y_dag, Color.Red);
+            double[] ks = { 5, 10, 15, 20, 25, 30 };
+            double[] yDp = new double[ks.Length];
+            double[] yDag = new double[ks.Length];
+
+            // warm-up run so the first measurement is not slower
+            TimeCarving(1, false);
+            TimeCarving(1, true);
+
+            string table = "K\tDP (ms)\tDAG (ms)\n";
+            for (int i = 0; i < ks.Length; i++)
+            {
+                int k = (int)ks[i];
+                yDp[i] = double.MaxValue;
+                yDag[i] = double.MaxValue;
+                for (int run = 0; run < 5; run++)
+                {
+                    yDp[i] = Math.Min(yDp[i], TimeCarving(k, false));
+                    yDag[i] = Math.Min(yDag[i], TimeCarving(k, true));
+                }
+                table += string.Format("{0}\t{1:F2}\t{2:F2}\n", k, yDp[i], yDag[i]);
+            }
+
+            ZGraphForm zf = new ZGraphForm("Seam Carving Execution Time: DP vs DAG", "Removed Seams (K)", "Execution Time (ms)");
+            zf.add_curve("Dynamic Programming", ks, yDp, Color.Blue);
+            zf.add_curve("DAG Shortest Path", ks, yDag, Color.Red);
             zf.Show();
+            MessageBox.Show(table, "Timing Table");
         }
+
+        private double TimeCarving(int k, bool useDag)
+        {
+            RGBPixel[,] img = originalImage;   // always start from the original
+            Stopwatch sw = Stopwatch.StartNew();
+            for (int i = 0; i < k; i++)
+            {
+                double[,] energy = SeamCarvingAlgorithms.CalculateEnergy(img);
+                int[] seam = useDag
+                    ? SeamCarvingAlgorithms.FindVerticalSeam_DAG(energy)
+                    : SeamCarvingAlgorithms.FindVerticalSeam_DP(energy);
+                img = SeamCarvingAlgorithms.RemoveVerticalSeam(img, seam);
+            }
+            sw.Stop();
+            return sw.Elapsed.TotalMilliseconds;
+        }
+        
                 // ===== BONUS GUI =====
         private CheckBox chkForward, chkOptimal;
         private ComboBox cmbBrush;
