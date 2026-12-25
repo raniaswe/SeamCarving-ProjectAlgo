@@ -157,8 +157,50 @@ namespace SeamCarving
         // 4. Find minimum horizontal seam using Dynamic Programming (returns row index per column, length = Width)
         public static int[] FindHorizontalSeam_DP(double[,] energyMatrix)
         {
-            // Write your code here
-            throw new NotImplementedException();
+            /int H = energyMatrix.GetLength(0);
+    int W = energyMatrix.GetLength(1);
+    double[,] M = new double[H, W];
+    int[,] parent = new int[H, W];
+
+    // First column
+    for (int y = 0; y < H; y++)
+        M[y, 0] = energyMatrix[y, 0];
+
+    // Remaining columns
+    for (int x = 1; x < W; x++)
+    {
+        for (int y = 0; y < H; y++)
+        {
+            int best = (y > 0) ? y - 1 : y;
+
+            // pick the smallest of the cells on the left
+            if (M[y, x - 1] < M[best, x - 1])
+                best = y;
+            if (y + 1 < H && M[y + 1, x - 1] < M[best, x - 1])
+                best = y + 1;
+
+            // store cost and parent
+            M[y, x] = energyMatrix[y, x] + M[best, x - 1];
+            parent[y, x] = best;
+        }
+    }
+
+    int[] seam = new int[W];
+
+    // minimum of the last column
+    int minY = 0;
+    for (int y = 1; y < H; y++)
+    {
+        if (M[y, W - 1] < M[minY, W - 1])
+            minY = y;
+    }
+    seam[W - 1] = minY;
+
+    // backtrack
+    for (int x = W - 2; x >= 0; x--)
+        seam[x] = parent[seam[x + 1], x + 1];
+
+    return seam;
         }
 
         // 5. Remove vertical seam and return new image of size [Height, Width - 1]
