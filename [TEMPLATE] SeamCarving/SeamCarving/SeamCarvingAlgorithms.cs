@@ -157,10 +157,10 @@ namespace SeamCarving
         // 4. Find minimum horizontal seam using Dynamic Programming (returns row index per column, length = Width)
         public static int[] FindHorizontalSeam_DP(double[,] energyMatrix)
         {
-            /int H = energyMatrix.GetLength(0);
-    int W = energyMatrix.GetLength(1);
-    double[,] M = new double[H, W];
-    int[,] parent = new int[H, W];
+            int H = energyMatrix.GetLength(0);
+           int W = energyMatrix.GetLength(1);
+           double[,] M = new double[H, W];
+           int[,] parent = new int[H, W];
 
     // First column
     for (int y = 0; y < H; y++)
