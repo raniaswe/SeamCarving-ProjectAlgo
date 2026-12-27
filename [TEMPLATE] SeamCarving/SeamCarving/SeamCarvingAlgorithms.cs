@@ -57,8 +57,50 @@ namespace SeamCarving
         // 2. Find minimum vertical seam using Dynamic Programming (returns column index per row, length = Height)
         public static int[] FindVerticalSeam_DP(double[,] energyMatrix)
         {
-            // Write your code here
-            throw new NotImplementedException();
+            int H = energyMatrix.GetLength(0);
+            int W = energyMatrix.GetLength(1);
+            double[,] M = new double[H, W];
+            int[,] parent = new int[H, W];
+
+            // First row
+            for (int x = 0; x < W; x++)
+                M[0, x] = energyMatrix[0, x];
+
+            // Remaining rows
+            for (int y = 1; y < H; y++)
+            {
+                for (int x = 0; x < W; x++)
+                {
+                    int best = (x > 0) ? x - 1 : x;
+
+                    // TODO 1: pick the smallest of the cells above
+                    if (M[y - 1, x] < M[y - 1, best])
+                        best = x;
+                    if (x + 1 < W && M[y - 1, x + 1] < M[y - 1, best])
+                        best = x + 1;
+
+                    // TODO 2: store cost and parent
+                    M[y, x] = energyMatrix[y, x] + M[y - 1, best];
+                    parent[y, x] = best;
+                }
+            }
+
+            int[] seam = new int[H];
+
+            // TODO 3: minimum of the last row
+            int minX = 0;
+            for (int x = 1; x < W; x++)
+            {
+                if (M[H - 1, x] < M[H - 1, minX])
+                    minX = x;
+            }
+            seam[H - 1] = minX;
+
+            // TODO 4: backtrack
+            for (int y = H - 2; y >= 0; y--)
+                seam[y] = parent[y + 1, seam[y + 1]];
+
+            return seam;
         }
 
         // 3. Find minimum vertical seam using DAG Shortest Path (returns column index per row, length = Height)
@@ -115,27 +157,127 @@ namespace SeamCarving
         // 4. Find minimum horizontal seam using Dynamic Programming (returns row index per column, length = Width)
         public static int[] FindHorizontalSeam_DP(double[,] energyMatrix)
         {
-            // Write your code here
-            throw new NotImplementedException();
+            int H = energyMatrix.GetLength(0);
+           int W = energyMatrix.GetLength(1);
+           double[,] M = new double[H, W];
+           int[,] parent = new int[H, W];
+
+    // First column
+    for (int y = 0; y < H; y++)
+        M[y, 0] = energyMatrix[y, 0];
+
+    // Remaining columns
+    for (int x = 1; x < W; x++)
+    {
+        for (int y = 0; y < H; y++)
+        {
+            int best = (y > 0) ? y - 1 : y;
+
+            // pick the smallest of the cells on the left
+            if (M[y, x - 1] < M[best, x - 1])
+                best = y;
+            if (y + 1 < H && M[y + 1, x - 1] < M[best, x - 1])
+                best = y + 1;
+
+            // store cost and parent
+            M[y, x] = energyMatrix[y, x] + M[best, x - 1];
+            parent[y, x] = best;
+        }
+    }
+
+    int[] seam = new int[W];
+
+    // minimum of the last column
+    int minY = 0;
+    for (int y = 1; y < H; y++)
+    {
+        if (M[y, W - 1] < M[minY, W - 1])
+            minY = y;
+    }
+    seam[W - 1] = minY;
+
+    // backtrack
+    for (int x = W - 2; x >= 0; x--)
+        seam[x] = parent[seam[x + 1], x + 1];
+
+    return seam;
         }
 
         // 5. Remove vertical seam and return new image of size [Height, Width - 1]
         public static RGBPixel[,] RemoveVerticalSeam(RGBPixel[,] imageMatrix, int[] seam)
         {
-            // Write your code here
-            throw new NotImplementedException();
-        }
+            if (imageMatrix == null)
+                throw new ArgumentNullException(nameof(imageMatrix));
 
+            int height = ImageOperations.GetHeight(imageMatrix);
+            int width = ImageOperations.GetWidth(imageMatrix);
+
+            if (seam == null || seam.Length != height)
+                throw new ArgumentException("Vertical seam length must match image height.");
+
+            if (width <= 1)
+                throw new InvalidOperationException("Cannot remove a vertical seam when width <= 1.");
+
+            RGBPixel[,] result = new RGBPixel[height, width - 1];
+
+            for (int y = 0; y < height; y++)
+            {
+                int seamX = seam[y];
+                if (seamX < 0 || seamX >= width)
+                    throw new ArgumentOutOfRangeException(nameof(seam), $"Invalid column index {seamX} at row {y}.");
+
+                int destX = 0;
+                for (int x = 0; x < width; x++)
+                {
+                    if (x == seamX)
+                        continue;
+
+                    result[y, destX] = imageMatrix[y, x];
+                    destX++;
+                }
+            }
+
+            return result;
+        }
         // 6. Remove horizontal seam and return new image of size [Height - 1, Width]
         public static RGBPixel[,] RemoveHorizontalSeam(RGBPixel[,] imageMatrix, int[] seam)
         {
-            // Write your code here
-            throw new NotImplementedException();
+            if (imageMatrix == null)
+                throw new ArgumentNullException(nameof(imageMatrix));
+
+            int height = ImageOperations.GetHeight(imageMatrix);
+            int width = ImageOperations.GetWidth(imageMatrix);
+
+            if (seam == null || seam.Length != width)
+                throw new ArgumentException("Horizontal seam length must match image width.");
+
+            if (height <= 1)
+                throw new InvalidOperationException("Cannot remove a horizontal seam when height <= 1.");
+
+            RGBPixel[,] result = new RGBPixel[height - 1, width];
+
+            for (int x = 0; x < width; x++)
+            {
+                int seamY = seam[x];
+                if (seamY < 0 || seamY >= height)
+                    throw new ArgumentOutOfRangeException(nameof(seam), $"Invalid row index {seamY} at column {x}.");
+
+                int destY = 0;
+                for (int y = 0; y < height; y++)
+                {
+                    if (y == seamY)
+                        continue;
+
+                    result[destY, x] = imageMatrix[y, x];
+                    destY++;
+                }
+            }
+
+            return result;
         }
 
-
-         // ===== BONUS SHARED CODE =====
-public const double Protect = 1e6;   // mask value: keep this pixel
+        // ===== BONUS SHARED CODE =====
+        public const double Protect = 1e6;   // mask value: keep this pixel
 public const double Erase = -1e6;    // mask value: remove this pixel
 
 public class CarveState
